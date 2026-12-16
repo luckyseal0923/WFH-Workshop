@@ -67,7 +67,7 @@ if(vote||survey)fields.push(['mode','參與方式',['實體','線上']])
 else fields.push(['org','服務機構'],['profession','職登職類',JOBS])
 const reminder=vote?'':`<aside class="notice"><strong>繼續教育積分申請提醒</strong><p>如需申請繼續教育積分，敬請完成<a href="${creditURL}" target="_blank" rel="noopener noreferrer">「繼續教育積分申請－基本資料表」</a>填寫（僅填寫一次即可）。</p>取得繼續教育積分須完成上午場簽到、上午場簽退、下午場簽到及下午場簽退，<strong>共計 4 個時段，缺一不可。</strong></aside>`
 const questions=[...TOPICS.flatMap(([g,s,title])=>Q.map(q=>s+'｜'+title+'<br>'+q.split('/')[0])),...OVERALL.map(q=>q.split('/')[0])]
-app.innerHTML=`<p><button id="back">‹ 返回活動任務</button></p><h2>${title}</h2><time>${rehearsal?'測試版開放中 · 正式時段 ':''}12/18　${start} – ${end}</time>${reminder}<form><section>${preview?'僅供預覽，請勿輸入個人資料。':'以下欄位皆必填。'}${join(fields.map(([k,l,a])=>`<label>${l}${Array.isArray(a)?`<select required name="${k}"><option value="">請選擇</option>${join(a.map(x=>`<option>${x}</option>`))}</select>`:`<input required maxlength="100" type="${a||'text'}" name="${k}">`}</label>`))}</section>`+
+app.innerHTML=`<p><button id="back">‹ 返回活動任務</button></p><h2>${title}</h2><time>${rehearsal?'測試版開放中 · 正式時段 ':''}12/18　${start} – ${end}</time>${reminder}<form><section>${preview?'僅供預覽，請勿輸入個人資料。':'未標示選填的欄位皆為必填。'}${join(fields.map(([k,l,a])=>`<label>${l}${Array.isArray(a)?`<select required name="${k}"><option value="">請選擇</option>${join(a.map(x=>`<option>${x}</option>`))}</select>`:`<input required maxlength="100" type="${a||'text'}" name="${k}">`}</label>`))}${vote?"":`<label>身分證字號（選填）<input name="nationalId" type="text" autocomplete="off" spellcheck="false" maxlength="10" pattern="[A-Za-z][12][0-9]{8}" title="請輸入一個英文字母及九位數字，第二碼為 1 或 2" placeholder="英文字母加九位數字"></label><small>填寫後，完整字號將與簽到退紀錄一同儲存於活動試算表。</small>`}</section>`+
 (vote?'<p>請選出 3 個不同主題，每人限投一次。重複投票由主辦方核對。</p><div id="count"></div>'+join(TOPICS.map(([g,s,t],i)=>`<article><label><input type="checkbox" name="pick" value="${i+1}"> ${i+1} · ${s}　${GROUPS[g]}<br>${t}</label></article>`)):
 survey?'<p>請一次完成所有評分，離開頁面不會保存。</p><div id="count"></div>'+join(questions.map((q,i)=>`<article><small>${i+1} / 31</small><h3>${q}</h3><div class="scale">${join(['非常滿意','滿意','普通','不滿意','非常不滿意'].map((x,j)=>`<label><input required type="radio" name="q${i+1}" value="${5-j}">${x}</label>`))}</div></article>`))+`<label>其他建議（選填，請勿填入個資）<textarea name="comment" maxlength="500"></textarea></label>`:'')+
 `<p role="status" id="msg"></p><button type="submit">${preview?'預覽模式，無法送出':'送出'+title}</button></form>`
@@ -92,6 +92,7 @@ if(preview||back.disabled||blockSurvey(kind))return
 if(status(t)!=='開放中'){msg.textContent='目前不在開放時段，請洽工作人員。';return}
 const fd=new FormData(f),data={task:kind}
 for(const [k,l] of fields){data[k]=fd.get(k).trim();if(!data[k]){msg.textContent='請填寫'+l;return}}
+if(!vote)data.nationalId=fd.get('nationalId').trim().toUpperCase()
 data.email=data.email.toLowerCase()
 if(vote){const picks=[...new Set(fd.getAll('pick'))];if(picks.length!==3)return;picks.forEach((v,i)=>data['vote'+(i+1)]=Number(v))}
 if(survey){questions.forEach((q,i)=>data['q'+(i+1)]=Number(fd.get('q'+(i+1))));data.comment=fd.get('comment').trim()}

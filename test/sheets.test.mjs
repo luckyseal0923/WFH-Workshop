@@ -19,15 +19,28 @@ test('append raw values and verify one row was accepted',async()=>{
   let count=1
   const write=sheetsWriter('sample',{client_email:'test@example.org',private_key:privateKey},async(url,opts)=>{
     if(url.includes('oauth2.'))return Response.json({access_token:'mock',expires_in:3600})
-    assert.match(url,/Responses!A:AP:append.*RAW/)
+    assert.match(url,/Responses!A:AQ:append.*RAW/)
     assert.equal(opts.headers.Authorization,'Bearer mock')
     const [row]=JSON.parse(opts.body).values
-    assert.equal(row.length,42)
-    assert.equal(columns.length,42)
+    assert.equal(row.length,43)
+    assert.equal(columns.length,43)
     assert.equal(row[2],'=test')
     return Response.json({updates:{updatedRows:count}})
   })
   await write(rowFor(vote,tasks,now))
   count=0
   await assert.rejects(write(rowFor(vote,tasks,now)))
+})
+
+test('optional national ID on attendance only',()=>{
+  const sample='a1'+'0'.repeat(8)
+  for(const task of ['amIn','amOut','pmIn','pmOut']){
+    const slots=[[task,'','15:40','16:30']]
+    const data={task,name:'Test',email:'test@example.org',org:'Test',profession:'Test',mode:'線上'}
+    for(let i=1;i<=31;i++) data['q'+i]=5
+    assert.equal(rowFor(data,slots,now).at(-1),'')
+    assert.throws(()=>rowFor({...data,nationalId:'bad'},slots,now))
+    assert.equal(rowFor({...data,nationalId:sample},slots,now).at(-1),sample.toUpperCase())
+  }
+  assert.equal(rowFor({...vote,nationalId:sample},tasks,now).at(-1),'')
 })

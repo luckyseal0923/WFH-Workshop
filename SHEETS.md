@@ -1,9 +1,9 @@
 # 分享會收件設定
 
-建立私人 Google 試算表，將工作表命名為 Responses。在 A1 貼上下列以 Tab 分隔的標題，確認最後一欄為 AP。
+建立私人 Google 試算表，將工作表命名為 Responses。在 A1 貼上下列以 Tab 分隔的標題，確認最後一欄為 AQ。
 
 ```
-timestamp	task	name	email	org	profession	mode	vote1	vote2	vote3	q1	q2	q3	q4	q5	q6	q7	q8	q9	q10	q11	q12	q13	q14	q15	q16	q17	q18	q19	q20	q21	q22	q23	q24	q25	q26	q27	q28	q29	q30	q31	comment
+timestamp	task	name	email	org	profession	mode	vote1	vote2	vote3	q1	q2	q3	q4	q5	q6	q7	q8	q9	q10	q11	q12	q13	q14	q15	q16	q17	q18	q19	q20	q21	q22	q23	q24	q25	q26	q27	q28	q29	q30	q31	comment	nationalId
 ```
 
 在 Google Cloud 啟用 Sheets API。使用專用服務帳戶，只將此試算表分享給該帳戶作為編輯者。將以下兩項放在部署環境的執行階段秘密設定，切勿提交金鑰。

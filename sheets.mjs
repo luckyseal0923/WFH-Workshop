@@ -2,7 +2,7 @@ import {sign} from 'node:crypto'
 
 const questions = Array.from({length:31}, (_,i)=>'q'+(i+1))
 const votes = ['vote1','vote2','vote3']
-export const columns = ['timestamp','task','name','email','org','profession','mode',...votes,...questions,'comment']
+export const columns = ['timestamp','task','name','email','org','profession','mode',...votes,...questions,'comment','nationalId']
 
 export function rowFor(data, tasks, now = new Date()) {
   const slot = tasks.find(([id])=>id===data?.task)
@@ -18,6 +18,11 @@ export function rowFor(data, tasks, now = new Date()) {
   field('email')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) throw Error('email')
   row.email = row.email.toLowerCase()
+  if (data.task !== 'vote' && data.nationalId != null && data.nationalId !== '') {
+    field('nationalId',10)
+    if (!/^[A-Za-z][12][0-9]{8}$/.test(row.nationalId)) throw Error('nationalId')
+    row.nationalId = row.nationalId.toUpperCase()
+  }
   if (['vote','pmOut'].includes(data.task)) {
     if (!['實體','線上'].includes(data.mode)) throw Error('mode')
     row.mode = data.mode
@@ -58,7 +63,7 @@ export function sheetsWriter(id, credentials, request=fetch) {
       pending ??= authorize().finally(()=>{pending=undefined})
       await pending
     }
-    const url='https://sheets.googleapis.com/v4/spreadsheets/'+id+'/values/Responses!A:AP:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS'
+    const url='https://sheets.googleapis.com/v4/spreadsheets/'+id+'/values/Responses!A:AQ:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS'
     const res=await request(url,{method:'POST',signal:AbortSignal.timeout(15000),
       headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
       body:JSON.stringify({values:[row]})})
