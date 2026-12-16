@@ -1,0 +1,5 @@
+node_modules/
+.local/
+.env*
+開發日誌/
+*.zip

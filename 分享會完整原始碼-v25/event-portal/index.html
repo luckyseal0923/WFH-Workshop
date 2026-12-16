@@ -10,7 +10,10 @@ article,details,section,.row{display:block;background:white;border:1px solid #dc
 <header>臺北市立萬芳醫院　／　教學部<h1>全人照護暨<br>教學創新分享會</h1><strong>2026.12.18　星期五</strong></header>
 <main id="app">請用負責人給的填寫連結打開</main>
 <footer>教學部 周庭安 分機 7217</footer>
-<script src="receipt.js"></script><script src="https://platform.wanfangai.tw/sdk/v1.js"></script><script>
+<!-- hosted-only -->
+<script src="receipt.js"></script><script src="https://platform.wanfangai.tw/sdk/v1.js"></script>
+<!-- /hosted-only -->
+<script>
 const TITLE='115年全人照護暨教學創新分享會';
 const GROUPS=['創新新知','創新教學','全人醫療'];
 const TOPICS=[
@@ -21,7 +24,7 @@ const JOBS=['藥事','醫事放射','醫事檢驗','護理','營養','呼吸治�
 const TASKS=[['amIn','上午簽到','10:15','10:45'],['amOut','上午簽退','12:00','12:30'],['pmIn','下午簽到','12:55','13:30'],['vote','人氣獎投票','15:40','15:50'],['pmOut','下午簽退暨滿意度問卷','15:40','16:30']];
 
 const extras=[{time:'10:25－10:30',title:'致詞',speaker:'陳揚卿 教學副院長'},{time:'12:00－13:00',title:'午餐時間'},{time:'14:30－14:45',title:'中場休息'},{time:'15:45－16:00',title:'綜合討論及人氣獎頒獎'}];
-const creditURL='https://docs.google.com/forms/d/e/1FAIpQLSdBxTE4ufYjziWMQHtUS08KiO4zWYa74UIa6FbYrZjUrBQ6Qg/viewform?usp=publish-editor', app=document.getElementById('app'), preview=location.protocol==='file:';
+const creditURL='https://docs.google.com/forms/d/e/1FAIpQLSdBxTE4ufYjziWMQHtUS08KiO4zWYa74UIa6FbYrZjUrBQ6Qg/viewform?usp=publish-editor', app=document.getElementById('app'), preview=location.protocol==='file:'||!!document.getElementById('preview-only');
 
 const tabs=['議程','活動任務','積分','簡報'],tabPages=[1,0,3,2],join=a=>a.join(''),date=t=>Date.parse('2026-12-18T'+t+':00+08:00')
 const rehearsal=location.hostname==='event-portal.demo.wanfangai.tw'
@@ -36,24 +39,24 @@ function needsVote(now=Date.now()){
  return !voteSaved
 }
 function blockSurvey(kind){
- if(kind!=='pmOut'||!needsVote())return false
+ if(preview||kind!=='pmOut'||!needsVote())return false
  alert('請先完成人氣獎填寫，再進行下午簽退暨滿意度問卷回覆。')
  return true
 }
 function page(n=0){
 let html=[
-`<h2>活動任務</h2><p class=notice><strong>繼續教育積分取得方式須完成:</strong><br>繼續教育積分申請－基本資料表+上午場簽到/簽退與下午場簽到/簽退<strong>(共計完成4個時段，缺1不可)</strong></p><p>${rehearsal?'測試版｜全部任務開放，可分別測試，紀錄僅存於測試版。':'12 月 18 日開放，以下為台灣時間。'}請全程使用同一個電子郵件信箱，方便核對紀錄。</p><a class="row credit" href="${creditURL}" target="_blank" rel="noopener noreferrer"><span>繼續教育積分申請<br><small>有需要才填 · 須登入 Google</small></span><span>前往填寫 ↗</span></a>`+join(TASKS.map((t,i)=>`<button class="row" data-task="${i}"><span>${t[1]}<br><small>${rehearsal?'正式時段　':''}${t[2]} – ${t[3]}</small></span><span></span></button>`))+`<small>${rehearsal?'正式活動當天：':''}15:40 至 15:50 請先送出人氣獎投票，再於同一分頁完成下午簽退及 31 題問卷。15:50 起可直接簽退。</small>`,
+`<h2>活動任務</h2><p class=notice><strong>繼續教育積分取得方式須完成:</strong><br>繼續教育積分申請－基本資料表+上午場簽到/簽退與下午場簽到/簽退<strong>(共計完成4個時段，缺1不可)</strong></p><p>${preview?'以下為 12 月 18 日活動時段（臺灣時間）。':rehearsal?'測試版｜全部任務開放，可分別測試，紀錄僅存於測試版。':'12 月 18 日開放，以下為台灣時間。'}請全程使用同一個電子郵件信箱，方便核對紀錄。</p><a class="row credit" href="${creditURL}" target="_blank" rel="noopener noreferrer"><span>繼續教育積分申請<br><small>有需要才填 · 須登入 Google</small></span><span>前往填寫 ↗</span></a>`+join(TASKS.map((t,i)=>`<button class="row" data-task="${i}"><span>${t[1]}<br><small>${rehearsal?'正式時段　':''}${t[2]} – ${t[3]}</small></span><span></span></button>`))+`<small>${rehearsal?'正式活動當天：':''}15:40 至 15:50 請先送出人氣獎投票，再於同一分頁完成下午簽退及 31 題問卷。15:50 起可直接簽退。</small>`,
 '<h2>當日議程</h2>'+join(entries.map(t=>`<article><time>${t.time}</time>　${GROUPS[t.g]||''}<h3>${t.title}</h3>${t.speaker||''}</article>`)),
 '<h2>講師簡報</h2><section><p><strong class=accent>講師簡報將於 12 月 18 日開放瀏覽。</strong><br>屆時請開啟下方共用資料夾，選擇想閱覽的簡報。</p><a class="row open accent" href="https://drive.google.com/drive/folders/14uP769AeaG_ScsUb4Q_HMM3iU221-E4k?usp=sharing" target="_blank" rel="noopener noreferrer"><span>開啟 Google 雲端硬碟</span><span>↗</span></a><small>簡報僅供本次活動學員線上閱覽，請勿下載、列印或轉載。</small></section>',
 `<h2>繼續教育積分</h2><article><h3>繼續教育積分申請－基本資料表</h3>需要積分的學員請登入 Google 帳戶填寫。請使用與簽到相同的姓名和電子郵件，並完成各時段簽到退。<p>${creditURL?`<a class="row open accent" href="${creditURL}" target="_blank" rel="noopener noreferrer">開啟 Google 表單 ↗</a>`:'申請連結尚未公布，請洽教學部。'}</p><small>表單會另開分頁，填完請返回活動平台。若無法登入，請洽教學部。</small></article>`]
-app.innerHTML=(preview?'<p>本機預覽 · 可檢視各時段表單，無法送出</p>':'')+`<nav>${join(tabs.map((l,i)=>`<button class="${tabPages[i]===n?'active':''}">${l}</button>`))}</nav>`+html[n]
+app.innerHTML=(preview?'<p class=notice>本站僅供預覽，簽到退、投票與問卷尚未開放收件。</p>':'')+`<nav>${join(tabs.map((l,i)=>`<button class="${tabPages[i]===n?'active':''}">${l}</button>`))}</nav>`+html[n]
 app.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>page(tabPages[i]))
 refresh()
 }
 function refresh(){app.querySelectorAll('[data-task]').forEach(b=>{
 const t=TASKS[b.dataset.task], state=status(t),open=state==='開放中'
-b.lastElementChild.textContent=state+(open?' ›':'')
-b.disabled=!preview&&!open;b.classList.toggle('open',open)
+b.lastElementChild.textContent=preview?'預覽 ›':state+(open?' ›':'')
+b.disabled=!preview&&!open;b.classList.toggle('open',!preview&&open)
 b.onclick=()=>task(t)
 })}
 // Only handle the SDK's post-save link dialog. Leave consent and verification untouched.
@@ -83,7 +86,7 @@ if(vote||survey)fields.push(['mode','參與方式',['實體','線上']])
 else fields.push(['org','服務機構'],['profession','職登職類',JOBS])
 const reminder=vote?'':`<aside class="notice"><strong>繼續教育積分申請提醒</strong><p>如需申請繼續教育積分，敬請完成<a href="${creditURL}" target="_blank" rel="noopener noreferrer">「繼續教育積分申請－基本資料表」</a>填寫（僅填寫一次即可）。</p>取得繼續教育積分須完成上午場簽到、上午場簽退、下午場簽到及下午場簽退，<strong>共計 4 個時段，缺一不可。</strong></aside>`
 const questions=[...TOPICS.flatMap(([g,s,title])=>Q.map(q=>s+'｜'+title+'<br>'+q.split('/')[0])),...OVERALL.map(q=>q.split('/')[0])]
-app.innerHTML=`<p><button id="back">‹ 返回活動任務</button></p><h2>${title}</h2><time>${rehearsal?'測試版開放中 · 正式時段 ':''}12/18　${start} – ${end}</time>${reminder}<form><section>以下欄位皆必填。${join(fields.map(([k,l,a])=>`<label>${l}${Array.isArray(a)?`<select required name="${k}"><option value="">請選擇</option>${join(a.map(x=>`<option>${x}</option>`))}</select>`:`<input required maxlength="100" type="${a||'text'}" name="${k}">`}</label>`))}</section>`+
+app.innerHTML=`<p><button id="back">‹ 返回活動任務</button></p><h2>${title}</h2><time>${rehearsal?'測試版開放中 · 正式時段 ':''}12/18　${start} – ${end}</time>${reminder}<form><section>${preview?'僅供預覽，請勿輸入個人資料。':'以下欄位皆必填。'}${join(fields.map(([k,l,a])=>`<label>${l}${Array.isArray(a)?`<select required name="${k}"><option value="">請選擇</option>${join(a.map(x=>`<option>${x}</option>`))}</select>`:`<input required maxlength="100" type="${a||'text'}" name="${k}">`}</label>`))}</section>`+
 (vote?'<p>請選出 3 個不同主題，每人限投一次。重複投票由主辦方核對。</p><div id="count"></div>'+join(TOPICS.map(([g,s,t],i)=>`<article><label><input type="checkbox" name="pick" value="${i+1}"> ${i+1} · ${s}　${GROUPS[g]}<br>${t}</label></article>`)):
 survey?'<p>請一次完成所有評分，離開頁面不會保存。</p><div id="count"></div>'+join(questions.map((q,i)=>`<article><small>${i+1} / 31</small><h3>${q}</h3><div class="scale">${join(['非常滿意','滿意','普通','不滿意','非常不滿意'].map((x,j)=>`<label><input required type="radio" name="q${i+1}" value="${5-j}">${x}</label>`))}</div></article>`))+`<label>其他建議（選填，請勿填入個資）<textarea name="comment" maxlength="500"></textarea></label>`:'')+
 `<p role="status" id="msg"></p><button type="submit">${preview?'預覽模式，無法送出':'送出'+title}</button></form>`
@@ -97,6 +100,11 @@ if(vote)f.querySelectorAll('[name=pick]').forEach(c=>c.disabled=!c.checked&&n>=3
 btn.disabled=preview||vote&&n!==3
 }
 f.onchange=update;update()
+if(preview){
+ f.querySelectorAll('input[type=text],input[type=email],textarea').forEach(el=>el.disabled=true)
+ f.onsubmit=e=>e.preventDefault()
+ return
+}
 f.onsubmit=async e=>{
 e.preventDefault()
 if(preview||back.disabled||blockSurvey(kind))return
@@ -131,5 +139,5 @@ msg.textContent=({notice_declined:'未同意告知事項，資料未送出。',c
 }
 }
 }
-if(preview||window.UberTeach?.fill?.active){page();setInterval(refresh,1000)}
+if(preview||window.UberTeach?.fill?.active){page(preview?1:0);if(!preview)setInterval(refresh,1000)}
 </script></html>
