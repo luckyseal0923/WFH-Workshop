@@ -1,0 +1,230 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'none'"><title>分享會｜活動管理後台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#18364a;background:#f1f5f6;font:15px/1.6 'Microsoft JhengHei',sans-serif}header{background:#11344a;color:white;border-top:5px solid #2bc1aa}main,header>div{max-width:1340px;margin:auto;padding:20px 3%}header>div,nav,.flex,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header>div,.line{justify-content:space-between}h1,h2,h3,p{margin:0}h1{font-size:25px}h2{font-size:19px;margin-bottom:14px}small,.note{color:#546d7d;font-size:13px}header small{color:#9fe3dc;letter-spacing:2px}button,label,input,select{font:inherit;cursor:pointer;padding:9px 14px;border:1px solid #cedbe1;border-radius:8px;background:white;color:#194459}button:hover,label:hover{border-color:#0c9388}label,button.active{background:#00766b;color:white;border-color:#00766b}nav{gap:4px;margin-bottom:14px}nav button{border:none;background:transparent;font-weight:700}nav button:last-child{margin-left:auto}.box,article{background:white;border:1px solid #dfe8eb;padding:20px;border-radius:14px;min-width:0}.cards,.grid{display:grid;gap:14px;margin:16px 0;grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:1.4fr 1fr;align-items:start}strong{display:block;font-size:32px;line-height:1.4;font-variant-numeric:tabular-nums}article:first-child{background:#006d66;color:white}article:first-child small{color:#d2f7ef}.row{display:grid;grid-template-columns:32px minmax(0,1fr) 62px;align-items:center;gap:9px;margin:15px 0}.row>b{text-align:right}em{font-style:normal;background:#edf3f6;border-radius:9px;text-align:center;font-weight:700}em.gold{background:#ffe6ac;color:#774707}i,.stack{display:flex;background:#eff3f6;border-radius:6px;overflow:hidden;height:10px;margin-top:5px}u{background:#11988e;border-radius:5px}.gold+div u{background:#eda735}.stack{height:15px;margin:9px 0}.line{margin:10px 0}.note{margin-top:10px}#status{font-weight:bold;color:#006c62}.table{overflow:auto;max-height:65vh}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:11px;border-bottom:1px solid #e5edef}th{position:sticky;top:0;background:#eaf2f4}td span{color:#00766b;font-weight:bold}.warn{color:#924500}summary{cursor:pointer;padding:12px 0;color:#006e66}details{border-bottom:1px solid #e0e9ed;overflow-wrap:anywhere}p{white-space:pre-wrap;overflow-wrap:anywhere}.score{padding:14px 0;border-bottom:1px solid #edf1f3}.empty{text-align:center;padding:65px 16px}.empty p{margin:10px auto 20px}.tag{font-size:13px;padding:4px 9px;border-radius:18px;background:#dcf3ee;color:#006660}input{max-width:100%}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.box,article{padding:14px}h1{font-size:20px}button,label{padding:8px;font-size:14px}nav button:last-child{margin:0}.row{font-size:14px}strong{font-size:26px}}
+</style>
+<header><div><div><small>萬芳醫院　／　教學部　·　2026.12.18</small><h1>全人照護暨教學創新分享會</h1></div><div class="flex"><button id="watch">監看資料夾</button><label for="pick" tabindex="0">匯入 Excel</label><input hidden id="pick" type="file" accept=".xlsx"></div></div></header>
+<main><nav id="tabs"></nav><div class="line"><span id="status">等待匯入</span><small id="stamp">資料僅在本機處理</small></div>
+<div id="view"></div><p class="note">資料來自醫智匯匯出的 Excel。使用桌面版 Chrome 或 Edge 監看資料夾時，每 5 秒讀取最新修改的 event-portal 開頭檔案。需重新匯出才有新回覆，請將測試與正式檔分開存放。</p></main>
+<script>
+const Q=['授課準備充分、內容充實、合宜/The lecture is well prepared, the content is substantial, and appropriate','講師表達與說明清楚/The lecturer expresses and explains clearly'];
+const OVERALL=['課程時間的安排/The schedule of the course','您對本次活動講者安排/The arrangements for the speakers of this event','您對本次活動整體課程設計/Overall curriculum design for this event','您對本次活動品質','我對本次活動之整體滿意程度/Overall Service Quality'];
+const JOBS=['藥事','醫事放射','醫事檢驗','護理','營養','呼吸治療','物理治療','職能治療','臨床心理','語言治療','西醫','行政人員','其他'];
+const TASKS=[['amIn','上午簽到','10:15','10:45'],['amOut','上午簽退','12:00','12:30'],['pmIn','下午簽到','12:55','13:30'],['vote','人氣獎投票','15:40','15:50'],['pmOut','下午簽退暨滿意度問卷','15:40','16:30']];
+
+
+const by=id=>document.getElementById(id)
+let topics=[],seq=0
+
+const list=[
+ {
+  "id": 1,
+  "name": "胡凱君",
+  "title": "運用模擬教育思維，建構臨床照護的防護網"
+ },
+ {
+  "id": 2,
+  "name": "蔡賢龍",
+  "title": "從看見到理解：那些值得重新思考的事"
+ },
+ {
+  "id": 3,
+  "name": "黃文成",
+  "title": "領航與破框：醫學教育領導力與創新思維"
+ },
+ {
+  "id": 4,
+  "name": "黃俊凱",
+  "title": "透過AI輔助建構全人韌性的自主學習課程"
+ },
+ {
+  "id": 5,
+  "name": "林步鴻＆劉怡均",
+  "title": "護理職類數位互動情境教學創新成果與實務應用"
+ },
+ {
+  "id": 6,
+  "name": "賴昱宏",
+  "title": "虛擬互動・臨床實踐：VIRTI病人輔助醫事放射實習生衛教訓練"
+ },
+ {
+  "id": 7,
+  "name": "張瑛真",
+  "title": "從營養專業到韌性實踐：AI創新教材的應用"
+ },
+ {
+  "id": 8,
+  "name": "辜靖淳",
+  "title": "在體制縫隙中點燈：臨床心理實習生的創新培育之路"
+ },
+ {
+  "id": 9,
+  "name": "蔡翰霆",
+  "title": "生成式AI虛擬家長於職能治療臨床教學之應用：從情境模擬到能力評量"
+ },
+ {
+  "id": 10,
+  "name": "林宜仙",
+  "title": "從體驗到同理：病人模擬體驗結合反思教學促進全人照護"
+ },
+ {
+  "id": 11,
+  "name": "張賢貞",
+  "title": "全人照護，從流程走向對話：AI × PGY 跨團隊實踐"
+ },
+ {
+  "id": 12,
+  "name": "彭筠婷",
+  "title": "從用藥評估到理解病人：藥學教育中的全人照護思維培養"
+ },
+ {
+  "id": 13,
+  "name": "謝孟穎",
+  "title": "語言治療於新生兒之全人吞嚥照護：跨領域學習、教學帶領與自我精進"
+ }
+]
+
+
+let folder,last='',running=false
+const warn=s=>{throw Error(s)}
+async function read(file){
+if(file.size>40000000)warn('檔案超出 40 MB')
+const buf=await file.arrayBuffer(),dv=new DataView(buf),u=i=>dv.getUint16(i,true),v=i=>dv.getUint32(i,true),dec=new TextDecoder(),bytes=(i,n)=>new Uint8Array(buf,i,n)
+let end=buf.byteLength-22
+while(end>=0&&v(end)!==0x06054b50)end--
+if(end<0)warn('請選擇未加密的醫智匯 .xlsx 檔')
+let pos=v(end+16),files=new Map()
+for(let j=0;j<u(end+10);j++){
+if(v(pos)!==0x02014b50)warn('檔案尚未下載完整')
+const name=dec.decode(bytes(pos+46,u(pos+28))),offset=v(pos+42),start=offset+30+u(offset+26)+u(offset+28)
+files.set(name,{start,size:v(pos+20),len:v(pos+24),method:u(pos+10)})
+pos+=46+u(pos+28)+u(pos+30)+u(pos+32)
+}
+async function xml(name){
+const rec=files.get(name);if(!rec||rec.len>60000000)warn('找不到醫智匯工作表或資料過大')
+let raw=bytes(rec.start,rec.size)
+if(rec.method===8)raw=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()
+if(raw.byteLength!==rec.len)warn('檔案未完成')
+const doc=new DOMParser().parseFromString(dec.decode(raw),'application/xml')
+if(doc.querySelector('parsererror'))warn('工作表格式錯誤')
+return doc
+}
+const strings=files.has('xl/sharedStrings.xml')?Array.from((await xml('xl/sharedStrings.xml')).querySelectorAll('si'),x=>x.textContent):[]
+const sheets=Array.from((await xml('xl/workbook.xml')).querySelectorAll('sheet'),x=>x.getAttribute('name'))
+async function sheet(name){
+const doc=await xml('xl/worksheets/sheet'+(1+sheets.indexOf(name))+'.xml')
+return Array.from(doc.querySelectorAll('row'),r=>{
+let row=[]
+for(const cell of r.querySelectorAll('c')){
+let n=0;for(const ch of cell.getAttribute('r').match(/^[A-Z]+/)[0])n=n*26+ch.charCodeAt(0)-64
+const t=cell.getAttribute('t'),a=cell.querySelector('v')?.textContent
+row[n-1]=String(t==='s'?strings[Number(a)]:t==='inlineStr'?cell.querySelector('is')?.textContent||'':a||'').trim()
+}
+return row})
+}
+const meta=Object.fromEntries(await sheet('說明'))
+if(!meta['工具']?.includes('event-portal'))warn('請選擇分享會活動平台的匯出檔')
+const [head,...rows]=await sheet('default'),test=meta['環境']==='測試版'
+if(!['測試版','正式版','正式區','正式'].includes(meta['環境']))warn('無法辨識環境')
+const cols=['task','email','vote1','vote2','vote3'].map(k=>head.indexOf(k))
+if(cols[0]<0)warn('缺少 task 欄位')
+const counts=list.map(()=>0),seen=new Set()
+let n=0,dup=0,bad=0
+for(let r of rows){
+const [task,email,...ids]=cols.map(i=>r[i]||'')
+if(task!=='vote'&&!(test&&task==='test_vote'))continue
+if(cols.includes(-1))warn('投票欄位不完整')
+if(!email||!ids.every(i=>/^(?:[1-9]|1[0-3])$/.test(i))||new Set(ids).size!==3){bad++;continue}
+let key=email.toLowerCase();if(seen.has(key))dup++;seen.add(key)
+n++;for(let id of ids)counts[id-1]++
+}
+return {counts,n,dup,bad,meta,items:rows.map(r=>Object.fromEntries(head.map((k,i)=>[k,r[i]||'']).filter(Boolean)))}
+}
+const labels=Object.fromEntries(TASKS),type=r=>r.task?.replace(/^test_/,'')
+const questions=[...list.flatMap(t=>Q.map(q=>t.name+'｜'+q.split('/')[0])),...OVERALL.map(q=>q.split('/')[0])]
+let data=null,tab=0,query='',filter='',epoch=0
+const types=['amIn','amOut','pmIn','pmOut'],names=['上午簽到','上午簽退','下午簽到','下午簽退'],colors=['#05786e','#52b9af','#e2bb5c','#e78960','#bd4c55']
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—'
+const box=(title,body)=>'<section class="box"><h2>'+title+'</h2>'+body+'</section>'
+const line=(a,b)=>'<div class="line"><span>'+a+'</span><b>'+b+'</b></div>'
+const card=(a,b,c)=>'<article>'+a+'<strong>'+b+'</strong><small>'+c+'</small></article>'
+const bar=v=>'<i><u style="width:'+v+'"></u></i>'
+const table=(head,body)=>'<div class="table"><table><thead><tr>'+head.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+body.join('')+'</tbody></table></div>'
+function clear(){epoch++;folder=null;last=query=filter='';data=null;tab=0;draw()}
+function fail(e){data=null;last='';draw();by('status').textContent='讀取失敗 · '+e.message}
+async function display(file){
+const id=epoch
+try{let result=await read(file);if(id!==epoch)return
+data=result;last=file.name+file.lastModified+file.size;draw()
+}catch(e){if(id===epoch)fail(e)}}
+function demo(){
+clear()
+const items=[],counts=list.map(()=>0)
+for(let j=0;j<48;j++){
+const base={name:'示範學員 '+(j+1),email:'demo'+j+'@example.invalid',org:'示範單位 '+(j%4+1)}
+types.forEach((task,k)=>{if(j<[48,45,41,36][k]){
+let r={...base,task,created_at:['10:','12:','13:','16:'][k]+(16+j%12)}
+if(k===3)questions.forEach((_,i)=>r['q'+(i+1)]=5-((j*7+i*3)%20<12?0:(j+i)%4))
+items.push(r)}})
+if(j<39){let v={...base,task:'vote'};[j%6,6+j%7,(j+2)%8].forEach((x,i)=>{while(Object.values(v).includes(x+1))x=(x+1)%13;counts[x]++;v['vote'+(i+1)]=x+1});items.push(v)}
+}
+data={items,counts,n:39,bad:0,dup:0,meta:{環境:'模擬資料',匯出時間:'僅供預覽'}};draw()
+}
+function draw(){
+const root=by('view'),tabs=by('tabs')
+tabs.innerHTML=['活動總覽','人氣獎計票','簽到明細','滿意度分析','逐筆回覆','清除畫面'].map((t,i)=>'<button class="'+(i===tab?'active':'')+'">'+t+'</button>').join('')
+;[...tabs.children].forEach((b,i)=>b.onclick=()=>{if(i===5)return clear();tab=i;query=filter='';draw()})
+by('status').textContent=data?data.meta['環境']+'　·　'+(folder?'監看資料夾中':'檔案快照'):'等待匯入'
+by('stamp').textContent=data?'匯出時間　'+(data.meta['匯出時間']||'未提供'):'資料僅在本機處理'
+if(!data){root.innerHTML='<div class="box empty"><h2>分享會管理者後台</h2><p>拖入活動平台的 Excel 匯出檔，即可查看票數、出席情形及滿意度。</p><button id="demo">使用模擬資料預覽</button></div>';by('demo').onclick=demo;return}
+const {items,counts,n,bad,dup,meta}=data
+const rows=items.filter(r=>meta['環境']==='測試版'||!r.task?.startsWith('test_'))
+const people=new Map(),surveys=rows.filter(r=>type(r)==='pmOut')
+rows.forEach((r,i)=>{if(!types.includes(type(r)))return
+const key=r.email?.trim().toLowerCase()||'#'+i
+if(!people.has(key))people.set(key,{...r,logs:types.map(()=>[])})
+let p=people.get(key);p.org ||= r.org;p.logs[types.indexOf(type(r))].push(r.created_at||'已填')})
+const persons=[...people.values()],nums=types.map((_,i)=>persons.filter(p=>p.logs[i].length).length)
+const scores=questions.map((q,i)=>{const a=surveys.map(r=>+r['q'+(i+1)]).filter(x=>Number.isInteger(x)&&x>=1&&x<=5)
+return {q,i,a,avg:a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2):'—',bins:colors.map((_,j)=>a.filter(v=>v===5-j).length)}})
+const overall=scores[30],max=Math.max(...counts),rank=list.map((t,i)=>({...t,v:counts[i]})).sort((a,b)=>b.v-a.v)
+function ranking(limit){return box('人氣獎排名　<span class="tag">同票並列</span>',rank.slice(0,limit).map(t=>'<div class="row"><em class="'+(t.v&&t.v===max?'gold':'')+'">'+(t.v?rank.findIndex(x=>x.v===t.v)+1:'–')+'</em><div><b>'+esc(t.name)+'</b> <small>'+esc(t.title)+'</small>'+bar(pct(t.v,max||1))+'</div><b>'+t.v+' 票</b></div>').join('')+'<p class="note">每份選 3 題，長條依最高票縮放。</p><p class="warn">格式異常排除 '+bad+' 份 · 同信箱重複 '+dup+' 份（未扣除）</p>')}
+function score(s){return '<div class="score">'+line((s.i+1)+' · '+esc(s.q),s.avg+' 分')+'<div class="stack">'+s.bins.map((v,i)=>'<u style="background:'+colors[i]+';width:'+pct(v,s.a.length||1)+'"></u>').join('')+'<small>'+s.bins.map((v,i)=>(5-i)+' 分 '+v+' 人次').join('　')+'</small></div>'}
+if(tab<2){
+root.innerHTML='<div class="cards">'+card('有效投票份數',n,'含同信箱重複票')+(tab===0?card('出席紀錄人數',persons.length,'依信箱合併簽到退')+card('問卷回收',surveys.length,'下午簽退暨問卷')+card('整體滿意度',overall.avg,'第 31 題 · 滿分 5 分'):card('累計得票',n*3,'每份 3 票')+card('最高票',max,'共 13 個講題')+card('重複提交',dup,'請於公布前核對'))+'</div>'+(tab?ranking(13):'<div class="grid">'+ranking(5)+'<div>'+box('各時段簽到退',names.map((t,i)=>line(t,nums[i]+' 人')+bar(pct(nums[i],persons.length||1))).join('')+'<p class="note">長條以有簽到退紀錄的人數為基準。</p>')+'<br>'+box('整體滿意度',score(overall))+'</div></div>');return}
+if(tab===3){root.innerHTML=box('滿意度分析 · '+surveys.length+' 份問卷','<p>5 分為非常滿意，1 分為非常不滿意。平均分數只計有效評分。</p>'+scores.slice(26).map(score).join(''))+'<br>'+box('講題評分',scores.slice(0,26).map(score).join(''))+'<br>'+box('其他建議',surveys.filter(r=>r.comment).map(r=>'<p>'+esc(r.comment)+'</p>').join('')||'尚無建議');return}
+const att=tab===2
+root.innerHTML=box(att?'簽到明細':'逐筆回覆','<div class="flex"><input id="search" placeholder="搜尋姓名、信箱、單位"><select id="filter"><option value="">全部</option></select><b id="num"></b></div><p class="note">'+(att?'相同信箱合併，缺少信箱者逐筆列出。時間依匯出檔顯示。':'點選紀錄查看完整填答。')+'</p><div id="results"></div>')
+const sel=by('filter'),search=by('search')
+if(att)names.forEach((t,i)=>sel.add(new Option('缺少'+t,i)));else Object.entries(labels).forEach(([k,v])=>sel.add(new Option(v,k)))
+sel.value=filter;search.value=query
+function show(){
+query=search.value;filter=sel.value
+const a=(att?persons:rows).filter(r=>(!filter||(att?!r.logs[+filter].length:type(r)===filter))&&[r.name,r.email,r.org].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+by('num').textContent=a.length+(att?' 人':' 筆')
+let limit=100
+function render(){
+const part=a.slice(0,limit)
+by('results').innerHTML=(att?table(['姓名 / 信箱','單位',...names],part.map(p=>'<tr><td>'+esc(p.name)+'<br><small>'+esc(p.email)+'</small></td><td>'+esc(p.org)+'</td>'+p.logs.map(g=>'<td>'+(g.length?'<span>'+g.map(esc).join('<br>')+'</span>':'—')+'</td>').join('')+'</tr>')):part.map(r=>'<details><summary>'+esc([labels[type(r)]||r.task,r.name,r.email,r.created_at].join('　'))+'</summary>'+Object.entries(r).filter(([k,v])=>v&&k!=='id'&&k!=='created_by').map(([k,v])=>'<p>'+esc(({org:'單位',name:'姓名',profession:'職類',comment:'建議',mode:'參與方式',email:'信箱',created_at:'時間',task:'任務'})[k]||(/^q\d+$/.test(k)?questions[+k.slice(1)-1]:k))+'　'+esc(/^vote[123]$/.test(k)?list[+v-1]?.name||v:v)+'</p>').join('')+'</details>').join(''))+(limit<a.length?'<button id="more">載入更多</button>':'')
+if(by('more'))by('more').onclick=()=>{limit+=100;render()}
+}render()
+}search.oninput=sel.onchange=show;show()
+}
+draw()
+document.querySelector('label').onkeydown=e=>{if(e.key==='Enter')by('pick').click()}
+async function scan(){
+if(!folder||running)return
+running=true
+try{const token=epoch;let latest
+for await(let f of folder.values())if(f.kind==='file'&&/^event-portal.*\.xlsx$/i.test(f.name)){let x=await f.getFile();if(!latest||x.lastModified>latest.lastModified)latest=x}
+if(token!==epoch)return;if(!latest)warn('等候 event-portal 開頭的 Excel 檔案')
+if(last!==latest.name+latest.lastModified+latest.size)await display(latest)
+}catch(e){fail(e)}finally{running=false}}
+by('watch').onclick=async()=>{if(running)return;try{const selected=await window.showDirectoryPicker({mode:'read'});clear();folder=selected;last='';await scan()}catch(e){if(e.name!=='AbortError')alert('請用桌面版 Edge 或 Chrome，或選擇單一檔案。')}}
+async function single(f){if(!f||running)return;folder=null;running=true;try{await display(f)}finally{running=false}}
+by('pick').onchange=e=>{single(e.target.files[0]);e.target.value=''}
+ondragover=e=>e.preventDefault()
+ondrop=e=>{e.preventDefault();single(e.dataTransfer.files[0])}
+setInterval(scan,5000)
+</script></html>

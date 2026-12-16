@@ -1,0 +1,33 @@
+# 應用宣告檔（唯一真相，勿在他處另記）。
+# 資安等級、資料、外部服務、分類、開放程度是平台依分級問診（e74d8dee-0948-4af5-93bf-094441ee33ba）寫的：要改請用 wanfangai_classify 重新分級，不要直接改這幾行。
+schema_version: 1
+slug: event-portal
+name: "分享會活動平台"
+archetype: A
+
+# 資安等級：1 = 不存個人資料（登入帶出的姓名、單位不算）；2 = 存個人資料；3 = 存病人資料（不承載）
+security_level: 2
+level2_kind: outside    # 二級（可開院外）：姓名、電話這類一般個資（分級問診寫的，要改請重新分級）
+
+# 開放程度：private | listed | hospital | members | public（listed＝只有名單上的人，負責人在工具管理頁加人；public/members 不得使用 AI、不得寫入資料）
+# 先只有你自己看得到；要給誰用，問過使用者再改（S01 重跑第 102 項：原本預設 hospital，沒人問就給全院看了）
+visibility: public
+
+data:
+  collects: [task, name, email, mode, org, profession, vote1, vote2, vote3, comment, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20, q21, q22, q23, q24, q25, q26, q27, q28, q29, q30, q31]            # 例：staff_identity, booking_record
+  synthetic_fixtures: []  # 放假資料的檔案或目錄（目錄以 / 結尾）；命中會改由人工核可，見 synthetic-data skill
+  contains_staff_info: false
+  contains_patient_info: false
+
+external_endpoints: []
+external_sources: []      # 嵌入院外的播放器、圖片（YouTube、雲端硬碟…）時寫：只能用 limits.external_sources.list 上同一種的網址（照那一筆的 note 寫）；沒有就留 []
+
+classification:
+  function: form
+  context: education
+  tags: ["活動", "簽到退"]
+
+skills_used: [form-app]           # 採用的官方 skill，如 static-app
+
+ai:
+  capabilities: []        # summarize | classify | extract | chat | stt

@@ -1,0 +1,1 @@
+chrome.action.onClicked.addListener(()=>chrome.tabs.create({url:'https://platform.wanfangai.tw/my/event-portal#data'}))
