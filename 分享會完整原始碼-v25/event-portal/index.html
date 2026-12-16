@@ -11,7 +11,7 @@ article,details,section,.row{display:block;background:white;border:1px solid #dc
 <main id="app">請用負責人給的填寫連結打開</main>
 <footer>教學部 周庭安 分機 7217</footer>
 <!-- hosted-only -->
-<script src="receipt.js"></script><script src="https://platform.wanfangai.tw/sdk/v1.js"></script>
+<div hidden id="preview-only"></div>
 <!-- /hosted-only -->
 <script>
 const TITLE='115年全人照護暨教學創新分享會';
@@ -27,7 +27,7 @@ const extras=[{time:'10:25－10:30',title:'致詞',speaker:'陳揚卿 教學副�
 const creditURL='https://docs.google.com/forms/d/e/1FAIpQLSdBxTE4ufYjziWMQHtUS08KiO4zWYa74UIa6FbYrZjUrBQ6Qg/viewform?usp=publish-editor', app=document.getElementById('app'), preview=location.protocol==='file:'||!!document.getElementById('preview-only');
 
 const tabs=['議程','活動任務','積分','簡報'],tabPages=[1,0,3,2],join=a=>a.join(''),date=t=>Date.parse('2026-12-18T'+t+':00+08:00')
-const rehearsal=location.hostname==='event-portal.demo.wanfangai.tw'
+const rehearsal=false
 function status(t,now=Date.now()){if(rehearsal)return '開放中';return now<date(t[2])?'未開放':now>=date(t[3])?'已截止':'開放中'}
 const entries=[...TOPICS.map(([g,speaker,title,time])=>({g,speaker,title,time})),...extras].sort((a,b)=>a.time.localeCompare(b.time))
 const voteSlot=TASKS.find(t=>t[0]==='vote')
@@ -59,25 +59,6 @@ b.lastElementChild.textContent=preview?'預覽 ›':state+(open?' ›':'')
 b.disabled=!preview&&!open;b.classList.toggle('open',!preview&&open)
 b.onclick=()=>task(t)
 })}
-// Only handle the SDK's post-save link dialog. Leave consent and verification untouched.
-function moveReturnDialog(vote){
- const field=document.querySelector('input[readonly][aria-label="你的專屬連結"]')
- if(!field)return
- let layer=field
- while(layer.parentElement&&layer.parentElement!==document.body)layer=layer.parentElement
- if(layer.parentElement!==document.body||layer.contains(app)||!layer.textContent.includes('已送出：這是你專屬的連結'))return
- const close=[...layer.querySelectorAll('button')].find(b=>b.textContent.trim()==='關閉')
- if(!close)return
- const receipt=app.querySelector('#receipt')
- if(!vote&&!receipt)return
- layer.remove()
- if(vote)return
- const open=document.createElement('button')
- open.type='button'
- open.textContent='查看本次簽到退的專屬連結'
- open.onclick=()=>{document.body.appendChild(layer);close.focus()}
- receipt.appendChild(open)
-}
 function task(t){
 if(blockSurvey(t[0]))return
 const [kind,title,start,end]=t,vote=kind==='vote',survey=kind==='pmOut'
@@ -117,12 +98,12 @@ if(survey){questions.forEach((q,i)=>data['q'+(i+1)]=Number(fd.get('q'+(i+1))));d
 f.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=true);back.disabled=btn.disabled=true;msg.textContent='送出中，請勿關閉頁面。'
 const slow=setTimeout(()=>msg.textContent='仍在等待收件確認，請勿重新整理或重複送出。',5000)
 try{
-await UberTeach.data.save(data)
+const saved=await fetch('/api/responses',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+if(saved.status!==201)throw Error('未確認收件')
 clearTimeout(slow)
 if(!vote){
 try{showReceipt(kind,title,data.name,new Date(),rehearsal)}
 catch{app.innerHTML='<section><h2>'+title+'已送出</h2><p>回條圖片產生失敗，請截圖保存，無須重複送出。</p><button>返回活動首頁</button></section>';app.querySelector('button').onclick=()=>page()}
-moveReturnDialog(false)
 return
 }
 if(vote&&Date.now()>=date(voteSlot[2])&&Date.now()<date(voteSlot[3])){
@@ -131,7 +112,6 @@ if(vote&&Date.now()>=date(voteSlot[2])&&Date.now()<date(voteSlot[3])){
 }
 app.innerHTML=`<section><h2>${title}已送出</h2><p>請勿重複送出。此頁無法查詢過往紀錄。</p><button>回活動任務</button></section>`
 app.querySelector('button').onclick=()=>page();window.scrollTo(0,0)
-moveReturnDialog(true)
 }catch(err){
 clearTimeout(slow)
 f.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=false);back.disabled=false;update()
@@ -139,5 +119,5 @@ msg.textContent=({notice_declined:'未同意告知事項，資料未送出。',c
 }
 }
 }
-if(preview||window.UberTeach?.fill?.active){page(preview?1:0);if(!preview)setInterval(refresh,1000)}
+page(preview?1:0);if(!preview)setInterval(refresh,1000)
 </script></html>
