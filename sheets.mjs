@@ -58,12 +58,13 @@ export function sheetsWriter(id, credentials, request=fetch) {
     token=result.access_token
     expires=iat*1000+(result.expires_in-60)*1000
   }
-  return async row=>{
+  return async (row, {test=false}={})=>{
     if (!token || Date.now()>=expires) {
       pending ??= authorize().finally(()=>{pending=undefined})
       await pending
     }
-    const url='https://sheets.googleapis.com/v4/spreadsheets/'+id+'/values/Responses!A:AQ:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS'
+    const tab=test?'ReceiptTests':'Responses'
+    const url='https://sheets.googleapis.com/v4/spreadsheets/'+id+'/values/'+tab+'!A:AQ:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS'
     const res=await request(url,{method:'POST',signal:AbortSignal.timeout(15000),
       headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
       body:JSON.stringify({values:[row]})})

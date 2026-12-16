@@ -16,10 +16,10 @@ test('reject duplicate votes, closed slots and incomplete surveys',()=>{
 })
 test('append raw values and verify one row was accepted',async()=>{
   const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048})
-  let count=1
+  let count=1, expected='Responses'
   const write=sheetsWriter('sample',{client_email:'test@example.org',private_key:privateKey},async(url,opts)=>{
     if(url.includes('oauth2.'))return Response.json({access_token:'mock',expires_in:3600})
-    assert.match(url,/Responses!A:AQ:append.*RAW/)
+    assert.ok(url.includes('/values/'+expected+'!A:AQ:append?valueInputOption=RAW'))
     assert.equal(opts.headers.Authorization,'Bearer mock')
     const [row]=JSON.parse(opts.body).values
     assert.equal(row.length,43)
@@ -28,6 +28,9 @@ test('append raw values and verify one row was accepted',async()=>{
     return Response.json({updates:{updatedRows:count}})
   })
   await write(rowFor(vote,tasks,now))
+  expected='ReceiptTests'
+  await write(rowFor(vote,tasks,now),{test:true})
+  expected='Responses'
   count=0
   await assert.rejects(write(rowFor(vote,tasks,now)))
 })

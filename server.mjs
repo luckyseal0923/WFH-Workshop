@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
 
 import {rowFor,sheetsWriter} from './sheets.mjs'
 const {GOOGLE_SHEET_ID,GOOGLE_SERVICE_ACCOUNT_JSON}=process.env
@@ -44,5 +45,16 @@ const server = createServer(async (req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html)
 })
 server.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => {
-  console.log('Workshop preview listening on port', server.address().port)
+  console.log('Workshop listening on port', server.address().port)
+  if (append && process.env.SHEETS_TEST_ON_START==='1') {
+    const id=randomUUID()
+    const sample={task:'amIn',name:'TEST-'+id,email:'test@example.invalid',org:'TEST',profession:'TEST'}
+    const row=rowFor(sample,tasks,new Date('2026-12-18T10:20:00+08:00'))
+    row[0]=new Date().toISOString()
+    row[1]='TEST_SERVER'
+    append(row,{test:true}).then(
+      ()=>console.log('ReceiptTests confirmed',id),
+      ()=>console.error('ReceiptTests write failed',id)
+    )
+  }
 })
