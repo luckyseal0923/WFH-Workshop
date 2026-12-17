@@ -33,8 +33,7 @@ const server = createServer(async (req, res) => {
     } catch { return res.writeHead(400).end() }
     return res.writeHead(bridge.confirm(hash)?204:403).end()
   }
-  const rehearsal=req.url==='/api/rehearsal'
-  if (append && req.method==='POST' && (req.url==='/api/responses'||rehearsal)) {
+  if (append && req.method==='POST' && req.url==='/api/responses') {
     if (req.headers['content-type']?.split(';')[0]!=='application/json') return res.writeHead(415).end()
     let row, test=false
     try {
@@ -45,17 +44,7 @@ const server = createServer(async (req, res) => {
         if(body.length>16000) return res.writeHead(413).end()
       }
       const data=JSON.parse(body)
-      if(rehearsal){
-        if(!bridge || Date.now()>=Date.parse('2026-12-17T23:59:00+08:00') ||
-           createHash('sha256').update(req.headers['x-workshop-test']||'').digest('hex')!==probeHash ||
-           !/^QA-[a-z0-9-]{1,48}$/i.test(data.name) || data.email!=='qa@example.invalid')
-          return res.writeHead(403).end()
-        const slot=tasks.find(t=>t[0]===data.task)
-        row=rowFor(data,tasks,new Date('2026-12-18T'+slot[2]+':00+08:00'))
-        row[0]=new Date().toISOString()
-        row[1]='TEST_'+data.task
-        test=true
-      } else if (data?.task==='TEST_SERVER') {
+      if (data?.task==='TEST_SERVER') {
         if(probeUsed || Date.now()>=Date.parse('2026-12-18T10:15:00+08:00') ||
            createHash('sha256').update(req.headers['x-workshop-test']||'').digest('hex')!==probeHash)
           return res.writeHead(403).end()
