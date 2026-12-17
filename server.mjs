@@ -2,12 +2,15 @@ import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { randomUUID, createHash } from 'node:crypto'
 import {createBridge} from './bridge.mjs'
+import {database} from './database.mjs'
 
 import {rowFor,sheetsWriter} from './sheets.mjs'
 const {GOOGLE_SHEET_ID,GOOGLE_SERVICE_ACCOUNT_JSON}=process.env
 const bridge=process.env.WORKSHOP_SCRIPT_ID ? createBridge(process.env.WORKSHOP_SCRIPT_ID) : null
-const append=bridge?.append ?? (GOOGLE_SHEET_ID && GOOGLE_SERVICE_ACCOUNT_JSON
+const copy=bridge?.append ?? (GOOGLE_SHEET_ID && GOOGLE_SERVICE_ACCOUNT_JSON
   ? sheetsWriter(GOOGLE_SHEET_ID,JSON.parse(GOOGLE_SERVICE_ACCOUNT_JSON)) : null)
+const db=process.env.WORKSHOP_SUPABASE_PROJECT && copy ? database(process.env.WORKSHOP_SUPABASE_PROJECT,copy) : null
+const append=db?.append ?? copy
 const probeHash='4c8a40b78340d8c06840b857d22a78b35c7dfdb346fcf62a6b8be968970c3c71'
 let probeUsed=false
 const source = new URL('./分享會完整原始碼-v25/event-portal/index.html', import.meta.url)
@@ -25,7 +28,8 @@ const server = createServer(async (req, res) => {
   res.setHeader('Referrer-Policy', 'no-referrer')
   res.setHeader('X-Robots-Tag', 'noindex')
   res.setHeader('Content-Security-Policy', "default-src 'none'; connect-src 'self'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
-  if (bridge && req.method==='POST' && req.url==='/api/confirm-write') {
+  const verifier=req.url==='/api/confirm-db'?db:req.url==='/api/confirm-write'?bridge:null
+  if (verifier && req.method==='POST') {
     let hash=''
     try {
       for await (const part of req) {
@@ -33,7 +37,7 @@ const server = createServer(async (req, res) => {
         if(hash.length>64) return res.writeHead(400).end()
       }
     } catch { return res.writeHead(400).end() }
-    return res.writeHead(bridge.confirm(hash)?204:403).end()
+    return res.writeHead(verifier.confirm(hash)?204:403).end()
   }
   const practice=req.url==='/api/practice'
   if(practice && !practiceKey(req)) return res.writeHead(403).end()

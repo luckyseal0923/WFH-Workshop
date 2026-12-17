@@ -2,6 +2,7 @@
 !Dockerfile
 !server.mjs
 !bridge.mjs
+!database.mjs
 !sheets.mjs
 !分享會完整原始碼-v25/event-portal/receipt.js
 !分享會完整原始碼-v25/
