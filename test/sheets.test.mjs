@@ -56,3 +56,15 @@ test('practice keeps entered fields and separates voting from attendance',()=>{
   assert.deepEqual(make('pmOut').slice(-2),[input.comment,input.nationalId])
   assert.equal(make('vote').at(-1),'')
 })
+
+test('homepage drill only opens known tasks until the cutoff, using real timestamps',()=>{
+  const liveDrillUntil=Date.parse('2026-12-18T09:00:00+08:00')
+  const before=new Date(liveDrillUntil-1)
+  const row=rowFor(vote,tasks,before,{liveDrillUntil})
+  assert.equal(row[0],before.toISOString())
+  assert.equal(row[1],'vote')
+  assert.throws(()=>rowFor(vote,tasks,new Date(liveDrillUntil),{liveDrillUntil}))
+  assert.throws(()=>rowFor({...vote,task:'other'},tasks,before,{liveDrillUntil}))
+  assert.throws(()=>rowFor({...vote,vote1:3},tasks,before,{liveDrillUntil}))
+  assert.equal(rowFor(vote,tasks,now,{liveDrillUntil})[1],'vote')
+})
