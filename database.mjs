@@ -38,6 +38,7 @@ export function database(project,copy,request=fetch){
       await write(id,test,'insert',row)
       queue.push({id,test,row})
       void next()
+      return id
     }
   }
 }

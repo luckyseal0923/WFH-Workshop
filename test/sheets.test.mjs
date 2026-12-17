@@ -47,3 +47,12 @@ test('optional national ID on attendance only',()=>{
   }
   assert.equal(rowFor({...vote,nationalId:sample},tasks,now).at(-1),'')
 })
+
+test('practice keeps entered fields and separates voting from attendance',()=>{
+  const input={...vote,name:'演練甲',email:'Example@example.invalid',nationalId:'a1'+'0'.repeat(8),org:'演練單位',profession:'藥事',comment:'演練回饋'}
+  for(let i=1;i<=31;i++) input['q'+i]=4
+  const make=task=>rowFor({...input,task},[[task,'','15:40','16:30']],now,{preserveCase:true})
+  assert.deepEqual(make('amIn').slice(2,6),[input.name,input.email,input.org,input.profession])
+  assert.deepEqual(make('pmOut').slice(-2),[input.comment,input.nationalId])
+  assert.equal(make('vote').at(-1),'')
+})

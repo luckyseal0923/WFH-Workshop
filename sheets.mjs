@@ -4,7 +4,7 @@ const questions = Array.from({length:31}, (_,i)=>'q'+(i+1))
 const votes = ['vote1','vote2','vote3']
 export const columns = ['timestamp','task','name','email','org','profession','mode',...votes,...questions,'comment','nationalId']
 
-export function rowFor(data, tasks, now = new Date()) {
+export function rowFor(data, tasks, now = new Date(), {preserveCase=false}={}) {
   const slot = tasks.find(([id])=>id===data?.task)
   const time = t => Date.parse('2026-12-18T'+t+':00+08:00')
   if (!slot || now < time(slot[2]) || now >= time(slot[3])) throw Error('closed')
@@ -17,11 +17,11 @@ export function rowFor(data, tasks, now = new Date()) {
   field('name')
   field('email')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) throw Error('email')
-  row.email = row.email.toLowerCase()
+  if(!preserveCase) row.email = row.email.toLowerCase()
   if (data.task !== 'vote' && data.nationalId != null && data.nationalId !== '') {
     field('nationalId',10)
     if (!/^[A-Za-z][12][0-9]{8}$/.test(row.nationalId)) throw Error('nationalId')
-    row.nationalId = row.nationalId.toUpperCase()
+    if(!preserveCase) row.nationalId = row.nationalId.toUpperCase()
   }
   if (['vote','pmOut'].includes(data.task)) {
     if (!['實體','線上'].includes(data.mode)) throw Error('mode')

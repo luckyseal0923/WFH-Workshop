@@ -55,15 +55,9 @@ const server = createServer(async (req, res) => {
       const data=JSON.parse(body)
       if(practice){
         const slot=tasks.find(t=>t[0]===data.task)
-        row=rowFor(data,tasks,new Date('2026-12-18T'+slot[2]+':00+08:00'))
+        row=rowFor(data,tasks,new Date('2026-12-18T'+slot[2]+':00+08:00'),{preserveCase:true})
         row[0]=new Date().toISOString()
         row[1]='TEST_'+data.task
-        row[2]='演練-'+randomUUID().slice(0,8)
-        row[3]='practice@example.invalid'
-        if(row[4]) row[4]='測試機構'
-        if(row[5]) row[5]='測試職類'
-        row[41]=row[41]?'測試留言':''
-        row[42]=''
         test=true
       } else if (data?.task==='TEST_SERVER') {
         if(probeUsed || Date.now()>=Date.parse('2026-12-18T10:15:00+08:00') ||
@@ -77,9 +71,10 @@ const server = createServer(async (req, res) => {
         row[1]='TEST_SERVER'
       } else row=rowFor(data,tasks)
     } catch { return res.writeHead(400).end() }
-    try { await append(row,{test}) }
+    let receiptId
+    try { receiptId=await append(row,{test}) }
     catch { if(test) probeUsed=false; return res.writeHead(502).end() }
-    if(test) return res.writeHead(201,{'Content-Type':'application/json'}).end(JSON.stringify({id:row[2]}))
+    if(test) return res.writeHead(201,{'Content-Type':'application/json'}).end(JSON.stringify({id:practice?(receiptId||randomUUID()):row[2]}))
     return res.writeHead(201).end()
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
