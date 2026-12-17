@@ -1,11 +1,15 @@
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
-import { randomUUID } from 'node:crypto'
+import { randomUUID, createHash } from 'node:crypto'
+import {createBridge} from './bridge.mjs'
 
 import {rowFor,sheetsWriter} from './sheets.mjs'
 const {GOOGLE_SHEET_ID,GOOGLE_SERVICE_ACCOUNT_JSON}=process.env
-const append=GOOGLE_SHEET_ID && GOOGLE_SERVICE_ACCOUNT_JSON
-  ? sheetsWriter(GOOGLE_SHEET_ID,JSON.parse(GOOGLE_SERVICE_ACCOUNT_JSON)) : null
+const bridge=process.env.WORKSHOP_SCRIPT_ID ? createBridge(process.env.WORKSHOP_SCRIPT_ID) : null
+const append=bridge?.append ?? (GOOGLE_SHEET_ID && GOOGLE_SERVICE_ACCOUNT_JSON
+  ? sheetsWriter(GOOGLE_SHEET_ID,JSON.parse(GOOGLE_SERVICE_ACCOUNT_JSON)) : null)
+const probeHash='4c8a40b78340d8c06840b857d22a78b35c7dfdb346fcf62a6b8be968970c3c71'
+let probeUsed=false
 const source = new URL('./分享會完整原始碼-v25/event-portal/index.html', import.meta.url)
 const template = readFileSync(source, 'utf8')
 const tasks=JSON.parse(template.match(/const TASKS=(.*?);/)[1].replaceAll("'",'"'))
@@ -19,9 +23,19 @@ const server = createServer(async (req, res) => {
   res.setHeader('Referrer-Policy', 'no-referrer')
   res.setHeader('X-Robots-Tag', 'noindex')
   res.setHeader('Content-Security-Policy', "default-src 'none'; connect-src 'self'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
+  if (bridge && req.method==='POST' && req.url==='/api/confirm-write') {
+    let hash=''
+    try {
+      for await (const part of req) {
+        hash+=part
+        if(hash.length>64) return res.writeHead(400).end()
+      }
+    } catch { return res.writeHead(400).end() }
+    return res.writeHead(bridge.confirm(hash)?204:403).end()
+  }
   if (append && req.method==='POST' && req.url==='/api/responses') {
     if (req.headers['content-type']?.split(';')[0]!=='application/json') return res.writeHead(415).end()
-    let row
+    let row, test=false
     try {
       let body=''
       req.setEncoding('utf8')
@@ -29,10 +43,22 @@ const server = createServer(async (req, res) => {
         body+=chunk
         if(body.length>16000) return res.writeHead(413).end()
       }
-      row=rowFor(JSON.parse(body),tasks)
+      const data=JSON.parse(body)
+      if (data?.task==='TEST_SERVER') {
+        if(probeUsed || Date.now()>=Date.parse('2026-12-18T10:15:00+08:00') ||
+           createHash('sha256').update(req.headers['x-workshop-test']||'').digest('hex')!==probeHash)
+          return res.writeHead(403).end()
+        probeUsed=true
+        test=true
+        row=rowFor({task:'amIn',name:'TEST-'+randomUUID(),email:'test@example.invalid',org:'收件測試',profession:'測試'},
+          tasks,new Date('2026-12-18T10:20:00+08:00'))
+        row[0]=new Date().toISOString()
+        row[1]='TEST_SERVER'
+      } else row=rowFor(data,tasks)
     } catch { return res.writeHead(400).end() }
-    try { await append(row) }
-    catch { return res.writeHead(502).end() }
+    try { await append(row,{test}) }
+    catch { if(test) probeUsed=false; return res.writeHead(502).end() }
+    if(test) return res.writeHead(201,{'Content-Type':'application/json'}).end(JSON.stringify({id:row[2]}))
     return res.writeHead(201).end()
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
