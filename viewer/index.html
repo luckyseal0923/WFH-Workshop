@@ -1,0 +1,93 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>人氣獎投票現況｜115 年分享會</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#163637;background:#f4f6f3;font:15px/1.55 "Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;width:min(1140px,94%);padding:26px 0 48px}
+header,.controls,.between,nav,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.between{justify-content:space-between}
+h1{margin:4px 0;font-size:clamp(26px,4vw,36px);letter-spacing:.03em}h2{font-size:19px;margin:0}small,.sub{color:#537171;font-size:13px}
+button,select{font:inherit;cursor:pointer;border:1px solid #c9d6d2;border-radius:8px;padding:8px 13px;background:white;color:inherit}button:hover{background:#def2ea}button:disabled{opacity:.55}
+nav{gap:0}nav button{border-radius:0}nav button:first-child{border-radius:8px 0 0 8px}nav button:last-child{border-radius:0 8px 8px 0}
+[aria-pressed=true],button[aria-pressed=true]:hover{background:#075850;color:white;border-color:#075850}
+.test [aria-pressed=true]{background:#944409;border-color:#944409}
+#notice{color:#90410b;background:#ffebcd;padding:10px 15px;margin:12px 0;border-radius:8px;font-weight:bold}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:20px 0;background:#103f40;color:#fff;border-radius:16px;padding:20px 0}
+.stats div{padding:0 24px;border-right:1px solid #ffffff30}.stats div:last-child{border:none}
+.stats b{display:block;font:600 36px/1.4 Arial;color:#fff}.stats div:first-child b{color:#8defca}.stats small{color:#c0d9d4}
+section{background:white;border:1px solid #dee7e3;border-radius:14px;overflow:hidden}section>.between{padding:18px 20px}
+.row{display:grid;grid-template-columns:44px minmax(0,1.6fr) minmax(80px,1fr) 66px 75px;gap:14px;align-items:center;padding:12px 22px;border-top:1px solid #e5ece9}
+.head{background:#edf3f0;color:#486563;font-weight:bold;font-size:13px;padding-block:9px}
+.row strong,.row span{text-align:right}.row strong{font-size:20px}.row span{color:#537171}
+.rank{font:bold 17px Arial;text-align:center;color:#577}.top{background:#fffbef}.top .rank{color:#956002}
+.track{background:#eff4f1;border-radius:6px;height:12px;overflow:hidden}.track i{display:block;height:100%;background:#0b8978;border-radius:6px}.top i{background:#daa130}
+#status{font-size:13px;color:#056958}#status.error{color:#ad351a;font-weight:bold}
+footer{margin-top:16px;font-size:13px;color:#526b68}
+@media(max-width:760px){.stats{grid-template-columns:1fr 1fr;gap:16px 0}.stats div{padding:0 12px}.stats b{font-size:27px}.row{grid-template-columns:26px 1fr 40px;gap:6px 10px;padding:12px}.track{grid-column:2;grid-row:2}.row span{font-size:12px;grid-column:3}.head>*:nth-child(3),.head span{display:none}.row strong{font-size:17px}.controls{gap:6px}select,button{font-size:14px;padding:7px}section>.between{padding:12px}}
+</style>
+<main>
+<header><div><small>萬芳醫院　／　115 年全人照護暨教學創新分享會</small><h1>人氣獎投票現況</h1></div>
+<div><div class="line"><nav><button id="live" aria-pressed="true">正式票</button><button id="test" aria-pressed="false">測試票</button></nav><button id="reload">立即更新</button></div>
+<div id="status" role="status">正在連線…</div></div></header>
+<div id="notice" hidden>測試票預覽　·　不列入正式排名</div>
+<div class="stats"><div>計入票單<b id="used">—</b><small id="received">收件 — 份</small></div><div>主題總票數<b id="total">—</b><small>每份選 3 個主題</small></div><div>實體 ／ 線上<b id="modes">—</b><small>依投票單參與方式</small></div><div>同信箱追加票單<b id="dup">—</b><small id="bad">格式異常 — 份</small></div></div>
+<section><div class="between"><div><h2 id="heading">正式票排名</h2><div class="sub" id="latest"></div></div>
+<div class="controls"><select id="rule" aria-label="計票方式"><option value="all">全部有效票單</option><option value="first">同信箱只計首份</option></select><select id="group" aria-label="篩選組別"><option value="">全部組別</option></select><button id="csv" disabled>匯出 CSV</button></div></div>
+<div class="row head"><div>名次</div><div>講者與主題</div><div>得票分布</div><div style="text-align:right">票數</div><span>獲選率</span></div>
+<div id="list"></div></section>
+<footer>獲選率＝該主題票數 ÷ 計入票單數。每人可選三項，合計可超過 100%。同票並列，零票不排名。組別篩選只改變顯示範圍，名次維持全場排名。<br>同信箱以去除前後空白、忽略大小寫後比對，首份以資料庫收件時間為準。切換計票方式不會更改原始紀錄。所有時間均為臺灣時間。</footer>
+</main>
+<script>
+/*AGENDA*/
+const $=id=>document.getElementById(id)
+const token=location.hash.slice(1)||sessionStorage.getItem('view')
+if(token)sessionStorage.setItem('view',token)
+history.replaceState(null,'','/')
+let src='live',data=null,busy=false,rows=[],timer,stamp=''
+const time=x=>new Date(x).toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})
+GROUPS.forEach((g,i)=>$('group').add(new Option(g,i)))
+function render(){
+ const d=data,first=$('rule').value==='first',counts=d?(first?d.firstCounts:d.counts):[]
+ const n=d?(first?d.unique:d.valid):0, onsite=d?(first?d.firstOnsite:d.onsite):0
+ $('used').textContent=d?n:'—'
+ $('received').textContent='共收到 '+(d?d.received:'—')+' 份'
+ $('total').textContent=d?counts.reduce((a,b)=>a+b,0):'—'
+ $('modes').textContent=d?onsite+' / '+(n-onsite):'—'
+ $('dup').textContent=d?d.valid-d.unique:'—'
+ $('bad').textContent='格式異常 '+(d?d.received-d.valid:'—')+' 份'
+ $('latest').textContent=!d?'尚未取得資料':d.latest?'最近收件 '+time(d.latest):'尚無有效投票'
+ $('heading').textContent=(src==='live'?'正式':'測試')+'票排名'
+ $('csv').disabled=!d
+ rows=TOPICS.map(([g,name,title],i)=>{
+ const votes=counts[i]||0,rank=votes?1+counts.filter(c=>c>votes).length:0
+ return {id:i+1,name,title,g,votes,rank,pct:n?(100*votes/n).toFixed(1):'0.0'}
+ }).filter(x=>$('group').value===''||x.g===Number($('group').value)).sort((a,b)=>b.votes-a.votes||a.id-b.id)
+ $('list').innerHTML=rows.map(x=>'<div class="row '+(x.rank===1?'top':'')+'"><div class="rank">'+(x.rank||'—')+'</div><div><b>'+x.name+'</b>　<small>'+GROUPS[x.g]+' · '+String(x.id).padStart(2,'0')+'</small><div>'+x.title+'</div></div><div class="track"><i style="width:'+x.pct+'%"></i></div><strong>'+(d?x.votes:'—')+'</strong><span>'+(d?x.pct+'%':'—')+'</span></div>').join('')
+}
+async function load(){
+ if(busy)return
+ busy=true;clearTimeout(timer)
+ const target=src
+ try{
+ const r=await fetch('/'+target,{headers:{'x-viewer':token},signal:AbortSignal.timeout(15000)})
+ if(!r.ok)throw Error()
+ const result=await r.json()
+ if(target!==src)return
+ if(result.counts.length!==13||result.firstCounts.length!==13)throw Error()
+ data=result;stamp=time(Date.now());render()
+ $('status').className='';$('status').textContent='● 已更新 '+stamp+'　每 5 秒自動更新'
+ }catch{if(target===src){$('status').className='error';$('status').textContent=stamp?'更新失敗，保留 '+stamp+' 的資料':'連線失敗，請重新開啟私人看板'}}
+ finally{busy=false;timer=setTimeout(load,target===src?5000:0)}
+}
+for(const k of ['live','test'])$(k).onclick=()=>{
+ if(k===src)return
+ src=k;data=null;stamp='';$('status').textContent='正在更新…'
+ document.body.classList.toggle('test',src==='test');$('notice').hidden=src==='live'
+ for(const t of ['live','test'])$(t).setAttribute('aria-pressed',t===src)
+ render();load()
+}
+$('group').onchange=$('rule').onchange=render;$('reload').onclick=load
+$('csv').onclick=()=>{
+ const lines=[['資料來源','更新時間','計票方式','名次','編號','組別','講者','主題','票數','獲選率'],...rows.map(x=>[$('heading').textContent,stamp,$('rule').selectedOptions[0].text,x.rank||'',x.id,GROUPS[x.g],x.name,x.title,x.votes,x.pct+'%'])]
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.map(r=>r.map(s=>'"'+String(s).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=$('heading').textContent+'-'+stamp.replaceAll(':','')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+render();load()
+</script></html>
