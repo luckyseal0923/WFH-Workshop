@@ -39,7 +39,7 @@ const server = createServer(async (req, res) => {
     } catch { return res.writeHead(400).end() }
     return res.writeHead(verifier.confirm(hash)?204:403).end()
   }
-  const practice=req.url==='/api/practice'
+  const practice=req.url==='/api/practice'||(req.url==='/api/responses'&&req.headers['x-practice']!==undefined)
   if(practice && !practiceKey(req)) return res.writeHead(403).end()
   if(practice && req.method==='GET') return res.writeHead(204).end()
   if (append && req.method==='POST' && (practice||req.url==='/api/responses')) {
@@ -53,6 +53,7 @@ const server = createServer(async (req, res) => {
         if(body.length>16000) return res.writeHead(413).end()
       }
       const data=JSON.parse(body)
+      if(data?.practice===true && !practice)return res.writeHead(403).end()
       if(practice){
         const slot=tasks.find(t=>t[0]===data.task)
         row=rowFor(data,tasks,new Date('2026-12-18T'+slot[2]+':00+08:00'),{preserveCase:true})
@@ -85,7 +86,7 @@ const server = createServer(async (req, res) => {
   if(path==='/practice'){
     res.setHeader('Content-Type','text/html; charset=utf-8')
     if(!practiceOpen())return res.writeHead(410).end('演練已結束，請回正式首頁。')
-    return res.end(html.replace('const rehearsal=false','const rehearsal=true'))
+    return res.end(html)
   }
   if (path === '/healthz') return res.writeHead(200, {'Content-Type': 'text/plain'}).end('ok')
   if (path !== '/' && path !== '/index.html') return res.writeHead(404).end()
