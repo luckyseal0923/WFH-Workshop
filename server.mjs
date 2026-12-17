@@ -17,7 +17,6 @@ const source = new URL('./分享會完整原始碼-v25/event-portal/index.html',
 const template = readFileSync(source, 'utf8')
 const tasks=JSON.parse(template.match(/const TASKS=(.*?);/)[1].replaceAll("'",'"'))
 const practiceOpen=()=>!!bridge && Date.now()<Date.parse('2026-12-18T09:00:00+08:00')
-const liveDrillUntil=Date.parse('2026-12-18T09:00:00+08:00')
 const practiceKey=req=>practiceOpen() && createHash('sha256').update(req.headers['x-practice']||'').digest('hex')==='c53c9157193df80eec19cb310709d275db40f1f0a8a6c14afdd4453b422bf5ee'
 const live=append ? '<script>'+readFileSync(new URL('receipt.js',source),'utf8')+'</script>' : '<div hidden id="preview-only"></div>'
 const html = template.replace(/<!-- hosted-only -->[\s\S]*?<!-- \/hosted-only -->/, ()=>live)
@@ -73,7 +72,7 @@ const server = createServer(async (req, res) => {
         row[1]='TEST_SERVER'
       } else {
         const now=new Date()
-        row=rowFor(data,tasks,now,{liveDrillUntil})
+        row=rowFor(data,tasks,now)
       }
     } catch { return res.writeHead(400).end() }
     let receiptId
@@ -94,9 +93,7 @@ const server = createServer(async (req, res) => {
   }
   if (path === '/healthz') return res.writeHead(200, {'Content-Type': 'text/plain'}).end('ok')
   if (path !== '/' && path !== '/index.html') return res.writeHead(404).end()
-  const home=append && Date.now()<liveDrillUntil
-    ? html.replace('const liveDrillUntil=0','const liveDrillUntil='+liveDrillUntil) : html
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(home)
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html)
 })
 server.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => {
   console.log('Workshop listening on port', server.address().port)
