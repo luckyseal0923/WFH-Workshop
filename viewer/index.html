@@ -40,7 +40,8 @@ footer{margin-top:16px;font-size:13px;color:#526b68}
 const $=id=>document.getElementById(id)
 const token=location.hash.slice(1)||sessionStorage.getItem('view')
 if(token)sessionStorage.setItem('view',token)
-history.replaceState(null,'','/')
+const mobilePath=location.pathname==='/admin/votes'?'/admin/votes':''
+history.replaceState(null,'',mobilePath||'/')
 let src='live',data=null,busy=false,rows=[],timer,stamp=''
 const time=x=>new Date(x).toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})
 GROUPS.forEach((g,i)=>$('group').add(new Option(g,i)))
@@ -67,7 +68,8 @@ async function load(){
  busy=true;clearTimeout(timer)
  const target=src
  try{
- const r=await fetch('/'+target,{headers:{'x-viewer':token},signal:AbortSignal.timeout(15000)})
+ const r=await fetch(mobilePath+'/'+target,{headers:{'x-viewer':token},signal:AbortSignal.timeout(15000),redirect:'error'})
+ if(r.status===403){sessionStorage.removeItem('view');document.querySelector('main').textContent='請掃描私人 QR Code 或重新開啟完整專屬連結。';clearInterval(timer);return}
  if(!r.ok)throw Error()
  const result=await r.json()
  if(target!==src)return
@@ -75,7 +77,7 @@ async function load(){
  data=result;stamp=time(Date.now());render()
  $('status').className='';$('status').textContent='● 已更新 '+stamp+'　每 5 秒自動更新'
  }catch{if(target===src){$('status').className='error';$('status').textContent=stamp?'更新失敗，保留 '+stamp+' 的資料':'連線失敗，請重新開啟私人看板'}}
- finally{busy=false;timer=setTimeout(load,target===src?5000:0)}
+ finally{busy=false;if($('status')) timer=setTimeout(load,target===src?5000:0)}
 }
 for(const k of ['live','test'])$(k).onclick=()=>{
  if(k===src)return
@@ -89,5 +91,18 @@ $('csv').onclick=()=>{
  const lines=[['資料來源','更新時間','計票方式','名次','編號','組別','講者','主題','票數','獲選率'],...rows.map(x=>[$('heading').textContent,stamp,$('rule').selectedOptions[0].text,x.rank||'',x.id,GROUPS[x.g],x.name,x.title,x.votes,x.pct+'%'])]
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.map(r=>r.map(s=>'"'+String(s).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=$('heading').textContent+'-'+stamp.replaceAll(':','')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-render();load()
+if(!token)document.querySelector('main').textContent='請掃描私人 QR Code 或開啟完整專屬連結。'
+else{
+ if(mobilePath){
+  const copy=document.createElement('button')
+  copy.textContent='複製專屬連結'
+  copy.onclick=async()=>{
+    const link=location.origin+mobilePath+'#'+token
+    try{await navigator.clipboard.writeText(link);copy.textContent='已複製，請勿轉傳'}
+    catch{prompt('請複製私人連結，請勿轉傳',link)}
+  }
+  $('reload').after(copy)
+ }
+ render();load()
+}
 </script></html>

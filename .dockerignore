@@ -1,6 +1,8 @@
 **
 !Dockerfile
 !server.mjs
+!viewer/
+!viewer/index.html
 !bridge.mjs
 !database.mjs
 !sheets.mjs

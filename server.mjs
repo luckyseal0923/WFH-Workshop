@@ -15,6 +15,8 @@ const probeHash='4c8a40b78340d8c06840b857d22a78b35c7dfdb346fcf62a6b8be968970c3c7
 let probeUsed=false
 const source = new URL('./分享會完整原始碼-v25/event-portal/index.html', import.meta.url)
 const template = readFileSync(source, 'utf8')
+const viewer=readFileSync(new URL('./viewer/index.html',import.meta.url),'utf8')
+  .replace('/*AGENDA*/',()=>template.match(/const GROUPS=.*?const TOPICS=.*?\];/s)[0])
 const tasks=JSON.parse(template.match(/const TASKS=(.*?);/)[1].replaceAll("'",'"'))
 const practiceOpen=()=>!!bridge && Date.now()<Date.parse('2026-12-18T09:00:00+08:00')
 const practiceKey=req=>practiceOpen() && createHash('sha256').update(req.headers['x-practice']||'').digest('hex')==='c53c9157193df80eec19cb310709d275db40f1f0a8a6c14afdd4453b422bf5ee'
@@ -86,6 +88,20 @@ const server = createServer(async (req, res) => {
     return
   }
   const path = req.url.split('?')[0]
+  if(path==='/admin/votes' && process.env.WORKSHOP_SUPABASE_PROJECT){
+    return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(viewer)
+  }
+  if(path==='/admin/votes/live'||path==='/admin/votes/test'){
+    const key=req.headers['x-viewer']||''
+    if(!/^[a-f0-9]{64}$/.test(key)||createHash('sha256').update(Buffer.from(key,'hex')).digest('hex')!=='5bf171ba8f96e22999c04bed8907f571183f34f180965fafbb5ed8da8a9e3d59')
+      return res.writeHead(403).end()
+    try{
+      const url='https://'+process.env.WORKSHOP_SUPABASE_PROJECT+'.supabase.co/functions/v1/workshop-votes?source='+path.split('/').pop()
+      const r=await fetch(url,{method:'POST',headers:{'x-workshop-viewer':key},redirect:'error',signal:AbortSignal.timeout(12000)})
+      if(!r.ok)return res.writeHead(r.status===403?403:503).end()
+      return res.writeHead(200,{'Content-Type':'application/json'}).end(await r.text())
+    }catch{return res.writeHead(503).end()}
+  }
   if(path==='/practice'){
     res.setHeader('Content-Type','text/html; charset=utf-8')
     if(!practiceOpen())return res.writeHead(410).end('演練已結束，請回正式首頁。')
