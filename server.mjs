@@ -13,6 +13,8 @@ let probeUsed=false
 const source = new URL('./分享會完整原始碼-v25/event-portal/index.html', import.meta.url)
 const template = readFileSync(source, 'utf8')
 const tasks=JSON.parse(template.match(/const TASKS=(.*?);/)[1].replaceAll("'",'"'))
+const practiceOpen=()=>!!bridge && Date.now()<Date.parse('2026-12-18T09:00:00+08:00')
+const practiceKey=req=>practiceOpen() && createHash('sha256').update(req.headers['x-practice']||'').digest('hex')==='c53c9157193df80eec19cb310709d275db40f1f0a8a6c14afdd4453b422bf5ee'
 const live=append ? '<script>'+readFileSync(new URL('receipt.js',source),'utf8')+'</script>' : '<div hidden id="preview-only"></div>'
 const html = template.replace(/<!-- hosted-only -->[\s\S]*?<!-- \/hosted-only -->/, ()=>live)
 if (html === template) throw new Error('Missing event portal template markers')
@@ -33,7 +35,10 @@ const server = createServer(async (req, res) => {
     } catch { return res.writeHead(400).end() }
     return res.writeHead(bridge.confirm(hash)?204:403).end()
   }
-  if (append && req.method==='POST' && req.url==='/api/responses') {
+  const practice=req.url==='/api/practice'
+  if(practice && !practiceKey(req)) return res.writeHead(403).end()
+  if(practice && req.method==='GET') return res.writeHead(204).end()
+  if (append && req.method==='POST' && (practice||req.url==='/api/responses')) {
     if (req.headers['content-type']?.split(';')[0]!=='application/json') return res.writeHead(415).end()
     let row, test=false
     try {
@@ -44,7 +49,19 @@ const server = createServer(async (req, res) => {
         if(body.length>16000) return res.writeHead(413).end()
       }
       const data=JSON.parse(body)
-      if (data?.task==='TEST_SERVER') {
+      if(practice){
+        const slot=tasks.find(t=>t[0]===data.task)
+        row=rowFor(data,tasks,new Date('2026-12-18T'+slot[2]+':00+08:00'))
+        row[0]=new Date().toISOString()
+        row[1]='TEST_'+data.task
+        row[2]='演練-'+randomUUID().slice(0,8)
+        row[3]='practice@example.invalid'
+        if(row[4]) row[4]='測試機構'
+        if(row[5]) row[5]='測試職類'
+        row[41]=row[41]?'測試留言':''
+        row[42]=''
+        test=true
+      } else if (data?.task==='TEST_SERVER') {
         if(probeUsed || Date.now()>=Date.parse('2026-12-18T10:15:00+08:00') ||
            createHash('sha256').update(req.headers['x-workshop-test']||'').digest('hex')!==probeHash)
           return res.writeHead(403).end()
@@ -66,6 +83,11 @@ const server = createServer(async (req, res) => {
     return
   }
   const path = req.url.split('?')[0]
+  if(path==='/practice'){
+    res.setHeader('Content-Type','text/html; charset=utf-8')
+    if(!practiceOpen())return res.writeHead(410).end('演練已結束，請回正式首頁。')
+    return res.end(html.replace('const rehearsal=false','const rehearsal=true'))
+  }
   if (path === '/healthz') return res.writeHead(200, {'Content-Type': 'text/plain'}).end('ok')
   if (path !== '/' && path !== '/index.html') return res.writeHead(404).end()
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html)

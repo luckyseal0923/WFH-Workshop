@@ -29,6 +29,21 @@ const app=document.getElementById('app'), preview=location.protocol==='file:'||!
 const creditNotice='<strong>繼續教育積分取得方式須完成：</strong><br>繼續教育積分申請－上午場簽到/簽退與下午場簽到/簽退<strong>（共計完成4個時段，缺1不可）</strong>'
 const tabs=['議程','活動任務','簡報'],tabPages=[1,0,2],join=a=>a.join(''),date=t=>Date.parse('2026-12-18T'+t+':00+08:00')
 const rehearsal=false
+let practiceToken=''
+async function startPractice(){
+  practiceToken=location.hash.slice(1)||sessionStorage.getItem('practiceToken')||''
+  history.replaceState(null,'','/practice')
+  app.textContent='正在確認演練權限…'
+  const ok=practiceToken && await fetch('/api/practice',{headers:{'x-practice':practiceToken}}).then(r=>r.status===204).catch(()=>false)
+  if(!ok){app.textContent='請使用專屬測試連結進入，或確認測試期限。';return}
+  sessionStorage.setItem('practiceToken',practiceToken)
+  const banner=document.createElement('aside')
+  banner.style='background:#813900;color:white;padding:12px;text-align:center;font-weight:bold'
+  banner.innerHTML='測試模式｜請勿填入真實個資<br>僅寫入 ReceiptTests · <a style="color:white" href="/">退出測試</a>'
+  banner.querySelector('a').onclick=()=>sessionStorage.removeItem('practiceToken')
+  app.before(banner)
+  page()
+}
 function status(t,now=Date.now()){if(rehearsal)return '開放中';return now<date(t[2])?'未開放':now>=date(t[3])?'已截止':'開放中'}
 const entries=[...TOPICS.map(([g,speaker,title,time])=>({g,speaker,title,time})),...extras].sort((a,b)=>a.time.localeCompare(b.time))
 const voteSlot=TASKS.find(t=>t[0]==='vote')
@@ -73,6 +88,13 @@ survey?'<p>請一次完成所有評分，離開頁面不會保存。</p><div id=
 `<p role="status" id="msg"></p><button type="submit">${preview?'預覽模式，無法送出':'送出'+title}</button></form>`
 window.scrollTo(0,0)
 const f=app.querySelector('form'),btn=f.querySelector('button'),back=document.getElementById('back'),msg=document.getElementById('msg')
+if(rehearsal){
+  for(const [k,v] of Object.entries({name:'測試學員',email:'practice@example.invalid',org:'測試機構'})){
+    const input=f.elements.namedItem(k)
+    if(input){input.value=v;input.readOnly=true}
+  }
+  if(!vote)f.elements.namedItem('nationalId').placeholder='測試請留白，號碼不會儲存'
+}
 back.onclick=()=>{if(!f.querySelector('input:checked')&&!Array.from(f.elements).some(el=>['text','tel','email','textarea','select-one'].includes(el.type)&&el.value)||confirm('返回將清除填寫內容，確定返回？'))page()}
 function update(){
 let n=f.querySelectorAll(vote?'input[name="pick"]:checked':'input[type="radio"]:checked').length
@@ -99,7 +121,8 @@ if(survey){questions.forEach((q,i)=>data['q'+(i+1)]=Number(fd.get('q'+(i+1))));d
 f.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=true);back.disabled=btn.disabled=true;msg.textContent='送出中，請勿關閉頁面。'
 const slow=setTimeout(()=>msg.textContent='仍在等待收件確認，請勿重新整理或重複送出。',5000)
 try{
-const saved=await fetch('/api/responses',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+if(rehearsal){delete data.nationalId;if(data.comment)data.comment='測試留言'}
+const saved=await fetch(rehearsal?'/api/practice':'/api/responses',{method:'POST',headers:{'Content-Type':'application/json',...(rehearsal?{'x-practice':practiceToken}:{})},body:JSON.stringify(data)})
 if(saved.status!==201)throw Error('未確認收件')
 clearTimeout(slow)
 if(!vote){
@@ -107,7 +130,7 @@ try{showReceipt(kind,title,data.name,new Date(),rehearsal)}
 catch{app.innerHTML='<section><h2>'+title+'已送出</h2><p>回條圖片產生失敗，請截圖保存，無須重複送出。</p><button>返回活動首頁</button></section>';app.querySelector('button').onclick=()=>page()}
 return
 }
-if(vote&&Date.now()>=date(voteSlot[2])&&Date.now()<date(voteSlot[3])){
+if(!rehearsal&&vote&&Date.now()>=date(voteSlot[2])&&Date.now()<date(voteSlot[3])){
  voteSaved=true
  try{sessionStorage.setItem(receiptKey,'ok')}catch{}
 }
@@ -120,5 +143,6 @@ msg.textContent=({notice_declined:'未同意告知事項，資料未送出。',c
 }
 }
 }
-page(preview?1:0);if(!preview)setInterval(refresh,1000)
+if(rehearsal)startPractice()
+else {page(preview?1:0);if(!preview)setInterval(refresh,1000)}
 </script></html>
